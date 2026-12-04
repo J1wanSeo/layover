@@ -4,7 +4,7 @@
 
 <p align="center">
 A macOS menu bar app that sends <b>only one Chrome window</b> through your WireGuard VPN.<br>
-Everything else on your Mac stays on your normal connection.
+Everything else on your Mac stays on your normal connection — or switch to <b>whole Mac</b> mode when you need it.
 </p>
 
 <p align="center"><a href="#한국어">한국어</a></p>
@@ -32,6 +32,8 @@ site — without slowing down or relocating everything else.
   userspace ([wireguard-go](https://git.zx2c4.com/wireguard-go) + gVisor netstack)
   and is exposed as a local SOCKS5 proxy
 - DNS is resolved inside the tunnel; WebRTC is restricted so it can't leak your real IP
+- **Whole Mac** mode when every app needs the tunnel (Finder file sharing, KakaoTalk, a NAS app):
+  Layover turns tunnels of the official [WireGuard app](https://apps.apple.com/app/id1451685025) on and off
 
 ## Install
 
@@ -72,6 +74,28 @@ If you build it yourself (see below), none of this appears.
 4. **Open VPN Chrome** (VPN Chrome 열기). Only this window uses the VPN — check it at
    [ipinfo.io/json](https://ipinfo.io/json).
 
+### Modes
+
+Pick one under **Mode** (모드) in the menu.
+
+| Mode | What uses the VPN | Needs |
+|---|---|---|
+| **Chrome only** (Chrome만) — default | The VPN Chrome window, plus apps you point at the SOCKS5 proxy | Nothing else |
+| **Whole Mac** (Mac 전체) | Every app, like any system VPN | The free [WireGuard app](https://apps.apple.com/app/id1451685025) |
+
+For **Whole Mac**, add the tunnel to the WireGuard app once: in the WireGuard app, choose
+*Import tunnel(s) from file* and allow the VPN configuration when macOS asks. The menu item
+**Add tunnel to WireGuard app…** opens the config folder and the app for you. After that, Layover
+lists the WireGuard app's tunnels under **Location** and connects them with `scutil --nc`. It also
+follows tunnels you switch on or off in the WireGuard app.
+
+A system-wide VPN on macOS needs a Network Extension, which only a signed app can ship. The WireGuard
+app is signed, so Layover uses it instead of asking for your password on every connect.
+
+Don't run the same config in both modes at once: two clients with one key keep taking the
+connection from each other. Layover turns the other mode off when you switch. Quitting Layover stops
+a WireGuard tunnel only if Layover started it.
+
 The menu bar icon shows the state:
 
 <img src="docs/images/states.png" width="600" alt="Menu bar icons: disconnected, connecting, connected, failed">
@@ -93,9 +117,13 @@ Any app that supports a SOCKS5 proxy can use `127.0.0.1:1080` while the tunnel i
 
 ## Limitations
 
-- **Chrome only** (plus apps you point at the SOCKS5 proxy yourself). Apps without proxy
-  support, such as KakaoTalk, can't be routed. True per-app routing on macOS needs a
-  Network Extension, which requires a paid Apple Developer account.
+- **No per-app routing beyond Chrome.** It's either the VPN Chrome window (plus apps you point at the
+  SOCKS5 proxy) or the whole Mac. Routing just KakaoTalk, for example, needs a Network Extension of
+  Layover's own, which requires a paid Apple Developer account.
+- In Chrome-only mode the window sends *everything* into the tunnel. With a split config (e.g. `AllowedIPs`
+  limited to a home LAN) that window reaches only those addresses.
+- Whole Mac mode reports "connected" when the WireGuard app does, which happens before the server
+  has answered.
 - **TCP only.** Chrome falls back from QUIC to TCP automatically.
 - **WireGuard is UDP.** Networks that block UDP (some hotels and airports) can't connect;
   Layover tells you when the server never answers.
@@ -135,6 +163,7 @@ subscribe to, and follow their terms.
 - 메뉴에서 한 번 눌러 연결하고, 위치도 메뉴에서 바꿔요.
 - **VPN Chrome 열기**를 누르면 별도 프로필의 Chrome 창이 열리고, 그 창만 VPN을 타요.
 - 관리자 권한이나 Apple 개발자 계정이 필요 없어요.
+- Finder 파일 공유나 KakaoTalk처럼 Mac 전체가 VPN을 타야 할 때는 **Mac 전체** 모드로 바꾸면 돼요.
 
 ### 설치
 1. [Releases](https://github.com/J1wanSeo/layover/releases)에서 `.dmg`를 받아 열고, `Layover.app`을 `Applications`로 끌어다 놓아요. ([그림](#1-drag-to-applications))
@@ -148,8 +177,18 @@ subscribe to, and follow their terms.
 4. **VPN Chrome 열기**를 눌러요. 이 창만 VPN을 타요. [ipinfo.io/json](https://ipinfo.io/json)에서 확인할 수 있어요.
 5. 메뉴바 아이콘으로 상태를 알 수 있어요. 착륙 모양은 꺼짐, 이륙 모양은 연결 중, 동그라미 안 비행기는 연결됨, ⚠︎는 실패예요.
 
+### 모드
+메뉴의 **모드**에서 골라요.
+- **Chrome만** (기본): VPN Chrome 창만 VPN을 타요.
+- **Mac 전체**: 모든 앱이 VPN을 타요. 무료 [WireGuard 앱](https://apps.apple.com/app/id1451685025)이 필요해요.
+  1. WireGuard 앱에서 *파일에서 터널 가져오기*로 설정 파일을 한 번 넣어요. 메뉴의 **WireGuard 앱에 터널 추가…**를 누르면 설정 폴더와 앱을 열어줘요.
+  2. 그다음부터는 Layover 메뉴의 **위치**에 WireGuard 앱의 터널이 나오고, 여기서 켜고 끌 수 있어요. WireGuard 앱에서 직접 켜고 꺼도 Layover에 반영돼요.
+- 같은 설정 파일을 두 모드에서 동시에 켜면 서로 연결을 빼앗아 둘 다 끊겨요. 모드를 바꾸면 Layover가 다른 쪽을 꺼요.
+- Layover를 종료하면 Layover가 켠 WireGuard 터널만 꺼요.
+
 ### 한계
-- Chrome 전용이에요. KakaoTalk처럼 프록시 설정이 없는 앱은 VPN으로 보낼 수 없어요.
+- 앱별로 고를 수는 없어요. VPN Chrome 창만 타거나, Mac 전체가 타거나 둘 중 하나예요.
+- Chrome만 모드에서는 그 창의 모든 접속이 터널로 가요. 집 LAN만 허용하는 설정(`AllowedIPs`)이면 그 창에서는 집 주소만 열려요.
 - TCP만 지원해요. Chrome은 자동으로 TCP를 써서 문제없어요.
 - WireGuard는 UDP를 써요. UDP를 막는 네트워크에서는 연결이 안 되고, 그때 메뉴에 이유가 표시돼요.
 - 연결 후 출구 IP를 확인하려고 터널을 통해 ipinfo.io에 요청을 보내요.
